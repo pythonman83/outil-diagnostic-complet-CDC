@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- ============================================================
+    SEO PRINCIPAL
+============================================================ -->
+<title>Atelier PowerShell 5.1 — Outil de diagnostic Windows | TSSR MODE 83</title>
+
+<meta name="description" content="Atelier PowerShell 5.1 natif destiné aux stagiaires TSSR. Construction des options 11 à 24 d'un outil de diagnostic système Windows 10 et Windows 11 avec cmdlets natives Microsoft.">
+<meta name="keywords" content="PowerShell 5.1, TSSR, diagnostic système Windows, Windows 10, Windows 11, PowerShell natif, atelier PowerShell, technicien systèmes réseaux, formation informatique, MODE 83">
+<meta name="author" content="Jean-Claude Lugo">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="googlebot" content="index, follow">
+<meta name="bingbot" content="index, follow">
+<meta name="language" content="fr">
+<meta name="revisit-after" content="7 days">
+<meta name="theme-color" content="#0b0d10">
+<meta name="color-scheme" content="dark light">
+<meta name="generator" content="HTML5, CSS3, Bootstrap 5.3, JavaScript">
+      
+
+
+<!-- ============================================================
+    Bibliotheques externes (CDN)
+    - Bootstrap 5.3.0 : grille, composants, gestion native du theme
+============================================================ -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- ============================================================
+    Polices
+    - Playfair Display : titres (caractere editorial)
+    - Atkinson Hyperlegible : corps de texte, concue par le
+    Braille Institute pour la basse vision (lettres tres
+    differenciables : 0/O, 1/l/I, b/d...)
+    - JetBrains Mono : code PowerShell
+============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+
+<!-- Favicon principal -->
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+
+<!-- Version haute résolution -->
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192x192.png">
+
+<!-- Option WebP moderne -->
+<link rel="icon" type="image/webp" href="images/favicon.webp">
+
+<!-- Compatibilité Apple -->
+<link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+
+<style>
+/* ============================================================
+  1. JETONS DE COULEUR (theme obsidienne / dore)
+  Les contrastes sont calibres WCAG AA/AAA dans LES DEUX modes.
+  En mode clair, le dore est volontairement assombri car le
+  dore vif sur fond blanc echoue les tests de contraste.
+============================================================ */
+:root {
+  --police-titre  : "Playfair Display", Georgia, serif;
+  --police-corps  : "Atkinson Hyperlegible", system-ui, sans-serif;
+  --police-mono   : "JetBrains Mono", "Courier New", monospace;
+  --rayon         : 14px;
+  --transition    : 0.35s ease;
+}
+
+/* --- MODE SOMBRE (par defaut) --- */
+[data-bs-theme="dark"] {
+  --obsidienne   : #0b0d10;
+  --panneau      : #161a20;
+  --panneau-2    : #1d222a;
+  --dore         : #e7c66a;   /* texte dore lisible sur fond sombre */
+  --dore-fort    : #f3d98a;
+  --dore-trait   : rgba(231,198,106,0.30);
+  --texte        : #f6f4ec;   /* ~16:1 sur obsidienne */
+  --texte-doux   : #cbc8bd;   /* ~9:1 sur obsidienne */
+  --vert         : #67d49a;
+  --rouge        : #ff8a8a;
+  --halo         : rgba(231,198,106,0.10);
+}
+
+/* --- MODE CLAIR --- */
+[data-bs-theme="light"] {
+  --obsidienne   : #f5f1e8;   /* parchemin chaud */
+  --panneau      : #ffffff;
+  --panneau-2    : #faf6ec;
+  --dore         : #6f5512;   /* dore assombri : ~7:1 sur blanc */
+  --dore-fort    : #87671a;
+  --dore-trait   : rgba(111,85,18,0.32);
+  --texte        : #1a1c20;   /* ~15:1 sur parchemin */
+  --texte-doux   : #44474d;   /* ~8:1 sur parchemin */
+  --vert         : #1f7a4d;
+  --rouge        : #b32626;
+  --halo         : rgba(111,85,18,0.07);
+}
+/* ============================================================
+  1. JETONS DE COULEUR (theme obsidienne / dore)
+  Les contrastes sont calibres WCAG AA/AAA dans LES DEUX modes.
+  En mode clair, le dore est volontairement assombri car le
+  dore vif sur fond blanc echoue les tests de contraste.
+============================================================ */
+
+
+
+
+/* ============================================================
+  2. BASE
+  La taille de police racine est pilotable par l'utilisateur
+  (barre d'accessibilite). Tout est en rem -> mise a l'echelle
+  globale et homogene.
+============================================================ */
+html { font-size: 18px; scroll-behavior: smooth; }
+
+body {
+  background: var(--obsidienne);
+  color: var(--texte);
+  font-family: var(--police-corps);
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+  transition: background var(--transition), color var(--transition);
+}
+
+h1, h2, h3, .titre { font-family: var(--police-titre); line-height: 1.2; }
+
+a { color: var(--dore); text-underline-offset: 3px; }
+a:hover { color: var(--dore-fort); }
+
+code, kbd, .mono { font-family: var(--police-mono); }
+
+/* Focus tres visible (clavier + basse vision) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+.mission:focus-within {
+  outline: 3px solid var(--dore);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Lien d'evitement vers le contenu (lecteurs d'ecran / clavier) */
+.lien-evitement {
+  position: absolute; left: -999px; top: 0; z-index: 2000;
+  background: var(--dore); color: #000; padding: 0.7rem 1.2rem;
+  font-weight: 700; border-radius: 0 0 var(--rayon) 0;
+}
+.lien-evitement:focus { left: 0; color: #000; }
+/* ============================================================
+  2. BASE
+  La taille de police racine est pilotable par l'utilisateur
+  (barre d'accessibilite). Tout est en rem -> mise a l'echelle
+  globale et homogene.
+============================================================ */
+
+
+
+/* ============================================================
+  3. BARRE D'ACCESSIBILITE (fixe en haut)
+============================================================ */
+.barre-acces {
+  position: sticky; top: 0; z-index: 1000;
+  background: var(--panneau);
+  border-bottom: 1px solid var(--dore-trait);
+  backdrop-filter: blur(8px);
+}
+.barre-acces .marque {
+  font-family: var(--police-titre); font-weight: 700;
+  color: var(--dore); letter-spacing: 0.04em;
+}
+.btn-acces {
+  background: transparent;
+  border: 1.5px solid var(--dore-trait);
+  color: var(--texte);
+  border-radius: 10px;
+  padding: 0.35rem 0.7rem;
+  font-family: var(--police-corps);
+  font-weight: 700;
+  transition: all var(--transition);
+  min-width: 2.6rem;
+}
+.btn-acces:hover { border-color: var(--dore); background: var(--halo); color: var(--dore-fort); }
+.groupe-acces-libelle { color: var(--texte-doux); font-size: 0.82rem; }
+/* ============================================================
+  3. BARRE D'ACCESSIBILITE (fixe en haut)
+============================================================ */
+
+
+
+
+/* ============================================================
+  4. EN-TETE (hero)
+============================================================ */
+.hero {
+  position: relative;
+  padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.5rem, 6vw, 4rem);
+  border-bottom: 1px solid var(--dore-trait);
+  overflow: hidden;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(1200px 380px at 80% -10%, var(--halo), transparent 60%),
+    radial-gradient(900px 300px at 0% 110%, var(--halo), transparent 60%);
+  pointer-events: none;
+}
+.eyebrow {
+  display: inline-block;
+  font-family: var(--police-mono);
+  font-size: 0.82rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--dore); border: 1px solid var(--dore-trait);
+  padding: 0.35rem 0.9rem; border-radius: 999px; margin-bottom: 1.4rem;
+}
+.hero h1 {
+  font-size: clamp(2rem, 5.2vw, 3.6rem);
+  font-weight: 800; margin-bottom: 1rem;
+}
+.hero h1 .accent { color: var(--dore); }
+.hero .accroche { font-size: clamp(1.05rem, 2vw, 1.3rem); color: var(--texte-doux); max-width: 60ch; }
+
+.encart-date {
+  background: var(--panneau);
+  border: 1px solid var(--dore-trait);
+  border-left: 5px solid var(--dore);
+  border-radius: var(--rayon);
+  padding: 1.1rem 1.3rem;
+}
+.encart-date .jour { font-family: var(--police-titre); font-weight: 700; color: var(--dore); font-size: 1.5rem; }
+/* ============================================================
+  4. EN-TETE (hero)
+============================================================ */
+
+
+
+
+/* ============================================
+  IMAGE HERO POWERHELL
+============================================ */
+.hero-illustration{
+  text-align:center;
+  margin-bottom:1.5rem;
+}
+
+.hero-illustration img{
+  width:100%;
+  max-width:320px;
+  height:auto;
+  display:block;
+  margin:0 auto;
+  filter:drop-shadow(0 15px 35px rgba(0,0,0,.35));
+  animation:pulseHero 3s ease-in-out infinite;
+}
+
+@keyframes pulseHero{
+  0%,100%{
+    transform:scale(1);
+  }
+  50%{
+    transform:scale(1.05);
+  }
+}
+
+@media (max-width:991px){
+  .hero-illustration{
+    margin-top:2rem;
+    margin-bottom:1.5rem;
+  }
+
+  .hero-illustration img{
+    max-width:240px;
+  }
+}
+/* ============================================
+  IMAGE HERO POWERHELL
+============================================ */
+
+
+
+
+/* ============================================================
+  5. SECTIONS & PANNEAUX
+============================================================ */
+section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
+.titre-section {
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 700; margin-bottom: 0.4rem;
+}
+.titre-section .num {
+  font-family: var(--police-mono); color: var(--dore);
+  font-size: 0.9em; margin-right: 0.5rem;
+}
+.intro-section { color: var(--texte-doux); max-width: 70ch; margin-bottom: 2rem; }
+
+.panneau {
+  background: var(--panneau);
+  border: 1px solid var(--dore-trait);
+  border-radius: var(--rayon);
+  padding: 1.6rem;
+  height: 100%;
+}
+.panneau h3 { font-size: 1.25rem; color: var(--dore); margin-bottom: 0.8rem; }
+
+/* Bloc de code */
+pre.code {
+  background: var(--obsidienne);
+  border: 1px solid var(--dore-trait);
+  border-radius: 10px;
+  padding: 1.1rem 1.2rem;
+  overflow-x: auto;
+  font-family: var(--police-mono);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--texte);
+}
+pre.code .c { color: var(--texte-doux); font-style: italic; }   /* commentaire */
+pre.code .k { color: var(--dore-fort); font-weight: 600; }      /* mot-cle */
+code.inline {
+  background: var(--halo);
+  border: 1px solid var(--dore-trait);
+  border-radius: 6px;
+  padding: 0.08em 0.4em;
+  font-size: 0.9em;
+  color: var(--dore-fort);
+  word-break: break-word;
+}
+/* ============================================================
+  5. SECTIONS & PANNEAUX
+============================================================ */
+
+
+
+
+/* ============================================================
+  6. TABLEAU DE BORD DE PROGRESSION
+============================================================ */
+.tableau-bord {
+  background: var(--panneau);
+  border: 1px solid var(--dore-trait);
+  border-radius: var(--rayon);
+  padding: 1.4rem 1.6rem;
+}
+.barre-progression {
+  height: 16px; background: var(--panneau-2);
+  border: 1px solid var(--dore-trait); border-radius: 999px; overflow: hidden;
+}
+.barre-progression > span {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--dore), var(--dore-fort));
+  transition: width 0.5s ease;
+}
+.compteur-progression { font-family: var(--police-titre); font-weight: 700; color: var(--dore); font-size: 1.4rem; }
+/* ============================================================
+  6. TABLEAU DE BORD DE PROGRESSION
+============================================================ */
+
+
+
+
+
+/* ============================================================
+  7. OUTILS DE FILTRE
+============================================================ */
+.recherche {
+  background: var(--panneau);
+  border: 1.5px solid var(--dore-trait);
+  color: var(--texte);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  font-family: var(--police-corps);
+}
+.recherche::placeholder { color: var(--texte-doux); }
+.puce-filtre {
+  background: transparent; border: 1.5px solid var(--dore-trait);
+  color: var(--texte); border-radius: 999px; padding: 0.35rem 1rem;
+  font-weight: 700; transition: all var(--transition);
+}
+.puce-filtre[aria-pressed="true"] { background: var(--dore); color: #000; border-color: var(--dore); }
+/* ============================================================
+  7. OUTILS DE FILTRE
+============================================================ */
+
+
+
+
+
+/* ============================================================
+  8. CARTES MISSION
+============================================================ */
+.mission {
+  background: var(--panneau);
+  border: 1px solid var(--dore-trait);
+  border-radius: var(--rayon);
+  padding: 1.5rem;
+  height: 100%;
+  display: flex; flex-direction: column;
+  position: relative;
+  transition: transform var(--transition), border-color var(--transition), opacity 0.5s ease;
+}
+.mission:hover { transform: translateY(-4px); border-color: var(--dore); }
+.mission.faite { border-color: var(--vert); }
+.mission.faite::after {
+  content: "Construite ✓";
+  position: absolute; top: 1rem; right: 1rem;
+  color: var(--vert); font-weight: 700; font-size: 0.82rem;
+}
+
+.mission .num-mission {
+  font-family: var(--police-mono); font-weight: 600;
+  color: var(--dore); font-size: 0.95rem; letter-spacing: 0.08em;
+}
+.mission h3 { font-family: var(--police-titre); font-size: 1.3rem; margin: 0.2rem 0 0.6rem; }
+
+.badge-diff {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em;
+  padding: 0.25rem 0.7rem; border-radius: 999px; border: 1.5px solid;
+}
+.badge-diff::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.diff-debutant     { color: var(--vert);  border-color: var(--vert); }
+.diff-intermediaire{ color: var(--dore);  border-color: var(--dore); }
+.diff-avance       { color: var(--rouge); border-color: var(--rouge); }
+
+.mission .objectif { color: var(--texte); margin: 0.9rem 0; }
+.mission .bloc-libelle {
+  font-family: var(--police-mono); font-size: 0.74rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--dore); margin: 1rem 0 0.4rem;
+}
+.mission ul { padding-left: 1.1rem; margin-bottom: 0; }
+.mission ul li { margin-bottom: 0.35rem; color: var(--texte-doux); }
+.mission ul li strong { color: var(--texte); }
+
+.mission .ressources a {
+  display: inline-block; margin: 0.25rem 0.4rem 0 0;
+  font-size: 0.85rem; font-weight: 700;
+  border: 1.5px solid var(--dore-trait); border-radius: 8px;
+  padding: 0.3rem 0.7rem; text-decoration: none;
+}
+.mission .ressources a:hover { background: var(--halo); border-color: var(--dore); }
+
+.case-faite {
+  display: flex; align-items: center; gap: 0.6rem;
+  margin-top: auto; padding-top: 1.1rem;
+  border-top: 1px dashed var(--dore-trait);
+  cursor: pointer; user-select: none;
+}
+.case-faite input {
+  width: 1.4rem; height: 1.4rem; accent-color: var(--vert); cursor: pointer;
+}
+.case-faite label { font-weight: 700; cursor: pointer; margin: 0; }
+/* ============================================================
+  8. CARTES MISSION
+============================================================ */
+
+
+
+
+/* ============================================================
+  9. CONSIGNES & PASTILLES
+============================================================ */
+.liste-consignes { list-style: none; padding: 0; margin: 0; }
+.liste-consignes li {
+  position: relative; padding-left: 2.4rem; margin-bottom: 1.1rem; color: var(--texte);
+}
+.liste-consignes li::before {
+  content: counter(c); counter-increment: c;
+  position: absolute; left: 0; top: -0.1rem;
+  width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--dore); color: #000; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+}
+.liste-consignes { counter-reset: c; }
+/* ============================================================
+  9. CONSIGNES & PASTILLES
+============================================================ */
+
+
+
+
+/* ============================================================
+  10. REVELATION AU DEFILEMENT
+============================================================ */
+.reveler { opacity: 0; transform: translateY(22px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveler.visible { opacity: 1; transform: none; }
+/* ============================================================
+  10. REVELATION AU DEFILEMENT
+============================================================ */
+
+
+
+/* ============================================================
+  11. PIED DE PAGE
+============================================================ */
+footer {
+  border-top: 1px solid var(--dore-trait);
+  padding: 2.5rem 0;
+  color: var(--texte-doux);
+}
+footer .marque { font-family: var(--police-titre); color: var(--dore); font-weight: 700; }
+/* ============================================================
+  11. PIED DE PAGE
+============================================================ */
+
+
+
+/* ============================================================
+  12. RESPECT DE "MOUVEMENT REDUIT"
+============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .reveler { opacity: 1; transform: none; }
+}
+/* ============================================================
+  12. RESPECT DE "MOUVEMENT REDUIT"
+============================================================ */
+
+
+
+/* ============================================
+    DATE & HEURE EN TEMPS RÉEL
+============================================ */
+    .datetime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.38rem 0.9rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 100px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: default;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .datetime-pill:hover {
+      border-color: rgba(201, 168, 76, 0.5);
+      transform: translateY(-1px);
+    }
+    .dt-icon { color: var(--gold); }
+    #datetimeClock {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+    #datetimeDate {
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+    }
+    @media (max-width: 767px) {
+      #datetimeDate { display: none; }
+    }
+    /* ============================================
+      DATE & HEURE EN TEMPS RÉEL
+    ============================================ */
+
+
+    /* ============================================
+      MÉTÉO TEMPS RÉEL — Barre de navigation
+    ============================================ */
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.38rem 0.9rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 100px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: default;
+      user-select: none;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+      min-width: 88px;
+    }
+
+    /* Shimmer de fond au survol */
+    .weather-pill::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(6, 182, 212, 0.1) 0%,
+        transparent 100%
+      );
+      opacity: 0;
+      transition: opacity var(--transition);
+      border-radius: inherit;
+    }
+    .weather-pill:hover::before { opacity: 1; }
+
+    .weather-pill:hover {
+      border-color: rgba(6, 182, 212, 0.5);
+      color: var(--ps-cyan);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.22);
+    }
+
+    /* Icône météo (emoji) */
+    .weather-icon {
+      font-size: 1.05rem;
+      line-height: 1;
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+    .weather-pill:hover .weather-icon { transform: scale(1.25); }
+
+    /* Température */
+    .weather-temp {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--ps-cyan);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* Ville */
+    .weather-city {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      max-width: 88px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Point vert "live" — clignote quand les données sont à jour */
+    .weather-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ps-green);
+      box-shadow: 0 0 5px var(--ps-green);
+      flex-shrink: 0;
+      animation: liveBlink 2.4s ease-in-out infinite;
+      will-change: opacity;
+    }
+
+    @keyframes liveBlink {
+      0%, 100% { opacity: 1;   }
+      50%       { opacity: 0.2; }
+    }
+
+    /* État chargement — pulser le texte */
+    .weather-loading .weather-temp,
+    .weather-loading .weather-city {
+      animation: weatherPulse 1.3s ease-in-out infinite;
+      will-change: opacity;
+    }
+    .weather-loading .weather-live-dot { display: none; }
+
+    @keyframes weatherPulse {
+      0%, 100% { opacity: 0.35; }
+      50%       { opacity: 1;    }
+    }
+
+    /* État erreur */
+    .weather-error {
+      opacity: 0.5;
+      cursor: help;
+    }
+    .weather-error:hover { transform: none; box-shadow: none; }
+    .weather-error .weather-live-dot { display: none; }
+
+    /* Responsive — tablette : masquer la ville */
+    @media (max-width: 1199px) {
+      .weather-city { display: none; }
+      .weather-pill { min-width: unset; }
+    }
+
+    /* Mobile — dans le menu déroulant : ré-afficher la ville */
+    @media (max-width: 991px) {
+      .weather-city  { display: inline; }
+      .weather-pill  { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+    }
+
+    /* Très petits écrans : icône + température seulement */
+    @media (max-width: 360px) {
+      .weather-city { display: none; }
+    }
+
+    /* Thème clair */
+    [data-bs-theme="light"] .weather-temp { color: var(--ps-blue-deep); }
+    [data-bs-theme="light"] .weather-pill:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.15);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .weather-live-dot,
+      .weather-loading .weather-temp,
+      .weather-loading .weather-city { animation: none !important; }
+    }
+
+
+    /* ============================================
+      MÉTÉO TEMPS RÉEL — Barre de navigation
+    ============================================ */
+
+    /* ============================================
+      RETOUR HAUT PREMIUM
+    ============================================ */
+    .btn-top{
+        position:fixed;
+        bottom:30px;
+        right:30px;
+        width:65px;
+        height:65px;
+        border:none;
+        border-radius:50%;
+        cursor:pointer;
+
+        background:linear-gradient(
+          135deg,
+          var(--dore),
+          var(--dore-fort)
+        );
+
+        color:#000;
+        font-size:1.8rem;
+        font-weight:900;
+
+        z-index:9999;
+
+        display:flex;
+        align-items:center;
+        justify-content:center;
+
+        opacity:0;
+        visibility:hidden;
+
+        transform:translateY(30px);
+
+        transition:
+          opacity .4s ease,
+          transform .4s ease,
+          visibility .4s ease,
+          box-shadow .4s ease;
+    }
+
+    /* Apparition */
+
+    .btn-top.visible{
+        opacity:1;
+        visibility:visible;
+        transform:translateY(0);
+    }
+
+    /* Halo lumineux */
+
+    .btn-top::before{
+        content:"";
+        position:absolute;
+        inset:-10px;
+        border-radius:50%;
+
+        background:
+          radial-gradient(
+            circle,
+            rgba(231,198,106,.35),
+            transparent 70%
+          );
+
+        animation:haloTop 2.5s infinite;
+        z-index:-1;
+    }
+
+    /* Effet ascenseur */
+
+    .btn-top.visible{
+        animation:
+          elevatorFloat 2.2s ease-in-out infinite;
+    }
+
+    @keyframes elevatorFloat{
+
+        0%,100%{
+            transform:translateY(0);
+        }
+
+        50%{
+            transform:translateY(-10px);
+        }
+    }
+
+    /* Halo pulsé */
+
+    @keyframes haloTop{
+
+        0%{
+            transform:scale(1);
+            opacity:.4;
+        }
+
+        50%{
+            transform:scale(1.25);
+            opacity:.8;
+        }
+
+        100%{
+            transform:scale(1);
+            opacity:.4;
+        }
+    }
+
+    /* Hover */
+
+    .btn-top:hover{
+
+        transform:
+          translateY(-6px)
+          scale(1.08);
+
+        box-shadow:
+          0 0 20px rgba(231,198,106,.6),
+          0 0 40px rgba(231,198,106,.3);
+
+    }
+
+    /* Clic */
+
+    .btn-top:active{
+
+        transform:
+          translateY(-2px)
+          scale(.95);
+
+    }
+
+    /* Mobile */
+
+    @media(max-width:768px){
+
+        .btn-top{
+            width:58px;
+            height:58px;
+            font-size:1.5rem;
+            right:20px;
+            bottom:20px;
+        }
+    }
+    /* ============================================
+      RETOUR HAUT PREMIUM
+    ============================================ */
+
+
+    /* ============================================================
+      SCROLLBAR PREMIUM CHROME / EDGE / OPERA
+      Adaptée automatiquement aux thèmes clair et sombre
+    ============================================================ */
+
+    /* Largeur de la barre */
+    ::-webkit-scrollbar{
+        width:13px;
+    }
+
+    /* Fond général */
+    ::-webkit-scrollbar-track{
+        background:var(--panneau);
+        border-left:1px solid var(--dore-trait);
+    }
+
+    /* Curseur */
+    ::-webkit-scrollbar-thumb{
+    background:
+        linear-gradient(
+            180deg,
+            var(--dore-fort),
+            var(--dore)
+        );
+
+    border:2px solid var(--dore-trait);
+
+    border-radius:999px;
+
+    box-shadow:
+        inset 0 0 12px rgba(255,255,255,.15),
+        0 0 12px rgba(231,198,106,.25);
+
+    backdrop-filter:blur(6px);
+}
+
+    /* Survol */
+    ::-webkit-scrollbar-thumb:hover{
+        background:linear-gradient(
+            180deg,
+            var(--dore),
+            var(--dore-fort)
+        );
+
+        box-shadow:
+            0 0 10px var(--dore),
+            0 0 20px var(--halo);
+    }
+
+    /* Clic */
+    ::-webkit-scrollbar-thumb:active{
+        background:var(--dore-fort);
+    }
+
+    /* Coins */
+    ::-webkit-scrollbar-corner{
+        background:var(--panneau);
+    }
+
+    /* Boutons haut/bas */
+    ::-webkit-scrollbar-button{
+        height:12px;
+        background:var(--panneau-2);
+    }
+
+    /* Survol boutons */
+    ::-webkit-scrollbar-button:hover{
+        background:var(--halo);
+    }
+    /* ============================================================
+      SCROLLBAR PREMIUM CHROME / EDGE / OPERA
+      Adaptée automatiquement aux thèmes clair et sombre
+    ============================================================ */
+
+
+
+/* ============================================================
+  8 bis. CHRONOMETRE D'ATELIER (temps alloue par fonction)
+  Bloc AJOUTE : aucune regle existante n'est modifiee.
+  Reutilise integralement les jetons de couleur obsidienne/dore.
+  - Temps stagiaire : duree de construction realiste (debutant)
+  - Temps formateur : duree de la correction en classe
+  - Le compte a rebours ne demarre QU'AU clic sur "Demarrer"
+  - Alarme sonore tres audible (Web Audio API) en fin de temps
+============================================================ */
+.bloc-temps {
+  margin-top: 1.1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--dore-trait);
+  border-radius: var(--rayon);
+  background: var(--panneau-2);
+}
+.bloc-temps .temps-titre {
+  font-family: var(--police-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dore);
+  margin: 0 0 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.temps-lignes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.temps-puce {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--texte-doux);
+}
+.temps-puce strong {
+  font-family: var(--police-mono);
+  color: var(--texte);
+  font-weight: 600;
+}
+.temps-puce .picto { font-size: 0.95rem; }
+
+.chrono-zone {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.chrono-affichage {
+  font-family: var(--police-mono);
+  font-weight: 600;
+  font-size: 1.55rem;
+  letter-spacing: 0.06em;
+  color: var(--dore-fort);
+  min-width: 4.4rem;
+  text-align: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--dore-trait);
+  background: var(--obsidienne);
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+.chrono-affichage.en-cours { color: var(--vert); border-color: var(--vert); }
+.chrono-affichage.bientot  { color: var(--dore); border-color: var(--dore); }
+.chrono-affichage.fini     { color: var(--rouge); border-color: var(--rouge); }
+
+@keyframes clignote-fin {
+  0%, 100% { background: var(--obsidienne); }
+  50%      { background: rgba(255,138,138,0.22); }
+}
+.chrono-affichage.fini { animation: clignote-fin 0.8s ease-in-out 6; }
+
+.chrono-boutons { display: inline-flex; gap: 0.5rem; flex-wrap: wrap; }
+.btn-chrono {
+  font-family: var(--police-corps);
+  font-weight: 700;
+  font-size: 0.85rem;
+  border-radius: 10px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1.5px solid var(--dore-trait);
+  background: transparent;
+  color: var(--texte);
+}
+.btn-chrono.principal {
+  border-color: var(--dore);
+  color: var(--dore-fort);
+  background: var(--halo);
+}
+.btn-chrono:hover { border-color: var(--dore); background: var(--halo); color: var(--dore-fort); }
+.btn-chrono:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-chrono.principal.actif { border-color: var(--vert); color: var(--vert); }
+
+.chrono-etat {
+  font-size: 0.82rem;
+  color: var(--texte-doux);
+  margin: 0.55rem 0 0;
+  min-height: 1.1rem;
+}
+.chrono-etat.alerte { color: var(--rouge); font-weight: 700; }
+/* ============================================================
+  8 bis. CHRONOMETRE D'ATELIER (FIN DU BLOC AJOUTE)
+============================================================ */
+</style>
+</head>
+
+<body>
+
+<!-- Lien d'evitement pour acceder directement au contenu -->
+<a href="#contenu" class="lien-evitement">Aller au contenu principal</a>
+
+<!-- ============================================================
+    BARRE D'ACCESSIBILITE
+    Theme clair/sombre + reglage de la taille du texte.
+============================================================ -->
+<div class="barre-acces py-2">
+  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <span class="marque">MODE 83 · Atelier TSSR</span>
+    <!-- ═══ DATE & HEURE EN TEMPS RÉEL ═══ -->
+        <div class="datetime-pill ms-lg-2 me-lg-1"
+            id="datetimePill"
+            role="timer"
+            aria-live="off"
+            aria-label="Date et heure actuelles"
+            title="Date et heure locales">
+          <span class="dt-icon" aria-hidden="true">🗓️</span>
+          <span id="datetimeDate">…</span>
+          <span aria-hidden="true">·</span>
+          <span id="datetimeClock">--:--:--</span>
+        </div>
+      <!-- ═══ DATE & HEURE EN TEMPS RÉEL ═══ -->
+
+      <!-- ═══ MÉTÉO TEMPS RÉEL ═══ -->
+          <div class="weather-pill ms-lg-2 me-lg-1"
+              id="weatherPill"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              aria-label="Chargement de la météo…"
+              title="Localisation en cours…">
+            <span class="weather-icon" id="weatherIcon" aria-hidden="true">🌡️</span>
+            <span class="weather-temp"     id="weatherTemp">--°</span>
+            <span class="weather-city"     id="weatherCity">Localisation…</span>
+            <span class="weather-live-dot" id="weatherLiveDot" aria-hidden="true"></span>
+          </div>
+          <!-- ═══ MÉTÉO TEMPS RÉEL ═══ -->
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <div class="d-flex align-items-center gap-2" role="group" aria-label="Reglage de la taille du texte">
+        <span class="groupe-acces-libelle d-none d-sm-inline">Taille du texte</span>
+        <button class="btn-acces" id="texte-moins" aria-label="Reduire la taille du texte" title="Reduire la taille du texte">A−</button>
+        <button class="btn-acces" id="texte-reset" aria-label="Taille du texte par defaut" title="Taille du texte par defaut">A</button>
+        <button class="btn-acces" id="texte-plus" aria-label="Augmenter la taille du texte" title="Augmenter la taille du texte">A+</button>
+      </div>
+      <button class="btn-acces" id="bascule-theme" aria-pressed="false" aria-label="Basculer entre mode sombre et mode clair" title="Basculer entre mode sombre et mode clair">
+        <span id="icone-theme" aria-hidden="true">☀️</span>
+        <span id="libelle-theme">Mode clair</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  EN-TETE
+============================================================ -->
+<header class="hero">
+  <div class="container position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <span class="eyebrow">Outil de diagnostic · PowerShell 5.1 natif · Suite et fin</span>
+        <h1>Vous avez bati les <span class="accent">10 premières options</span>.<br>À vous de construire les <span class="accent">14 suivantes</span>.</h1>
+        <p class="accroche">
+          Votre outil de diagnostic système tourne déjà jusqu'à l'option 10. <br> L'objectif de cet atelier aujourd'hui : <br>
+          Poursuivre l'outil <strong>en autonomie</strong> ou <strong>en binôme</strong> pour mettre en place
+          les options <br> <strong>11 à 24</strong>, en réutilisant exactement le même squelette que pour les
+          options précédentes. <br> Aucune nouvelle bibliothèque, aucun téléchargement : <br> Tout repose sur des
+          cmdlets natives de Windows 10/11.
+        </p>
+      </div>
+      <div class="col-lg-4">
+
+  <!-- Image circulaire -->
+  <div class="hero-illustration">
+    <img src="images/favicon.webp"
+        alt="Outil de diagnostic PowerShell 5.1 natif - Suite et fin"
+        loading="lazy">
+  </div>
+
+  <!-- Encadré -->
+  <div class="encart-date">
+    <p class="mb-1 groupe-acces-libelle">Finalisation</p>
+    <p class="jour mb-1" id="date-vendredi"></p>
+
+    <script>
+    const date = new Date();
+    const jour = date.getDay(); // 0=dimanche, 5=vendredi
+
+    const joursAvantVendredi = (5 - jour + 7) % 7;
+    date.setDate(date.getDate() + joursAvantVendredi);
+
+    document.getElementById("date-vendredi").textContent =
+        date.toLocaleDateString("fr-FR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        }).replace(/^./, lettre => lettre.toUpperCase());
+    </script>
+    <p class="mb-0">
+      Après la correction, nous transformerons l'outil terminé en
+      <strong>exécutable (.exe)</strong> ensemble,
+      <br>
+      lors de ma prochaine intervention 😊.
+    </p>
+  </div>
+
+</div>
+    </div>
+  </div>
+</header>
+<!-- ============================================================
+  EN-TETE
+============================================================ -->
+
+<main id="contenu">
+
+<!-- ============================================================
+     SECTION : LE SQUELETTE A REUTILISER
+     ============================================================ -->
+<section aria-labelledby="t-methode">
+  <div class="container">
+    <h2 class="titre-section" id="t-methode"><span class="num">01</span>Le squelette est déjà connu</h2>
+    <p class="intro-section">
+      Chaque option suit le même moule que les options 1 à 10. <br> Il n'y a rien de nouveau dans la structure : <br>
+      Vous écrivez une fonction, puis vous la raccordez au menu et au <code class="inline">switch</code>. <br>
+      Concentrez votre énergie sur <strong>la bonne cmdlet</strong> et sur <strong>les bonnes propriétés à afficher</strong>.
+    </p>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="panneau">
+          <h3>1 · La fonction</h3>
+          <pre class="code"><span class="c"># --- NN. TITRE DE LA SECTION ---</span>
+<span class="k">function</span> Show-MaSection {
+    <span class="c"># Affiche l'entete (fonction deja ecrite)</span>
+    Show-Entete <span class="k">"NN. TITRE DE LA SECTION"</span>
+
+    <span class="c"># ICI : votre code de recuperation</span>
+    <span class="c"># (Get-CimInstance, Get-Net..., Get-...)</span>
+
+    <span class="c"># Pause avant retour au menu (deja ecrite)</span>
+    Wait-Pause
+}</pre>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panneau">
+          <h3>2 · Le raccordement</h3>
+          <pre class="code"><span class="c"># Dans Show-Menu, ajouter la ligne :</span>
+Write-Host <span class="k">"  [NN]  Mon intitule"</span> -ForegroundColor $CTexte
+
+<span class="c"># Dans le switch de la boucle principale :</span>
+<span class="k">"NN"</span> { Show-MaSection }</pre>
+          <p class="mt-3 mb-0" style="color:var(--texte-doux)">
+            <strong>Rappel des 3 réflexes d'autonomie&nbsp;:</strong> <br> Pour explorer une cmdlet sans solution toute faite,
+            utilisez <code class="inline">Get-Help &lt;cmdlet&gt; -Online</code>,
+            <code class="inline">Get-Command *mot*</code> et surtout
+            <code class="inline">&lt;cmdlet&gt; | Get-Member</code> <br> pour découvrir les propriétés disponibles.
+          </p>
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+</section>
+
+<!-- ============================================================
+     SECTION : CONSIGNES DE TRAVAIL
+     ============================================================ -->
+<section aria-labelledby="t-consignes" style="background:var(--panneau-2)">
+  <div class="container">
+    <h2 class="titre-section" id="t-consignes"><span class="num">02</span>Vos consignes</h2>
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-7">
+        <ol class="liste-consignes">
+          <li><strong>Travaillez seul ou en binôme.</strong> <br> En binôme, alternez régulièrement le rôle de celui qui tape le code (« pilote ») et de celui qui relit et cherche dans la doc (« copilote »).</li>
+          <li><strong>Une option à la fois.</strong> <br> Écrivez la fonction, raccordez-la au menu et au <code class="inline">switch</code>, puis <strong>testez immédiatement</strong> avant de passer à la suivante.</li>
+          <li><strong>Respectez le style existant.</strong> <br> Mêmes variables de couleur (<code class="inline">$CTexte</code>, <code class="inline">$CTitre</code>, <code class="inline">$CAlerte</code>…), mêmes commentaires en français, ajout strictement additif.</li>
+          <li><strong>Protégez ce qui peut échouer.</strong> <br> Dès qu'une lecture dépend des droits ou du matériel (réseau, imprimantes, batterie, sécurité…), encadrez-la d'un <code class="inline">try { } catch { }</code> avec un message clair.</li>
+          <li><strong>Cochez vos missions accomplies</strong> dans le tableau de bord ci-dessous : <br> Votre progression est mémorisée automatiquement dans ce navigateur.</li>
+        </ol>
+      </div>
+      <div class="col-lg-5">
+        <div class="tableau-bord">
+          <p class="mb-1 groupe-acces-libelle">Progression de l'atelier</p>
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="compteur-progression"><span id="nb-faites">0</span> / 14</span>
+            <span style="color:var(--texte-doux)">missions construites</span>
+          </div>
+          <div class="barre-progression" role="progressbar" aria-label="Progression de l'atelier" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0">
+            <span id="remplissage"></span>
+          </div>
+          <p class="mt-3 mb-0" aria-live="polite" id="message-progression" style="color:var(--texte-doux)">Aucune mission validée pour l'instant. Lancez-vous&nbsp;!</p>
+          <button class="btn-acces mt-3" id="reset-progression">Réinitialiser ma progression</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECTION : LES 14 MISSIONS (11 a 24)
+     ============================================================ -->
+<section aria-labelledby="t-missions">
+  <div class="container">
+    <h2 class="titre-section" id="t-missions"><span class="num">03</span>Les 14 missions à construire</h2>
+    <p class="intro-section">
+      Pour chaque option : <br>
+       L'objectif d'affichage, la ou les cmdlets clés à explorer, les propriétés utiles,
+      les pièges à anticiper et une ressource officielle à consulter. <br> <strong>Le code complet n'est pas donné</strong> : <br>
+      C'est à vous de l'assembler à partir de ces indices et de la documentation.
+    </p>
+
+    <!-- Outils de recherche / filtre -->
+    <div class="row g-3 align-items-center mb-4">
+      <div class="col-md-6">
+        <label for="champ-recherche" class="visually-hidden">Rechercher une mission</label>
+        <input type="search" id="champ-recherche" class="recherche w-100" placeholder="Rechercher une mission (ex : réseau, batterie, BIOS…)">
+      </div>
+      <div class="col-md-6">
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filtrer par difficulté">
+          <button class="puce-filtre" data-filtre="tous" aria-pressed="true">Toutes</button>
+          <button class="puce-filtre" data-filtre="debutant" aria-pressed="false">Débutant</button>
+          <button class="puce-filtre" data-filtre="intermediaire" aria-pressed="false">Intermédiaire</button>
+          <button class="puce-filtre" data-filtre="avance" aria-pressed="false">Avancé</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Les cartes sont generees par JavaScript a partir du tableau MISSIONS -->
+    <div class="row g-4" id="grille-missions"></div>
+
+    <p id="aucun-resultat" class="text-center mt-4" style="display:none; color:var(--texte-doux)">Aucune mission ne correspond à votre recherche.</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECTION : RESSOURCES GENERALES
+     ============================================================ -->
+<section aria-labelledby="t-ressources" style="background:var(--panneau-2)">
+  <div class="container">
+    <h2 class="titre-section" id="t-ressources"><span class="num">04</span>Ressources générales</h2>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="panneau">
+          <h3>Les 3 cmdlets d'autonomie</h3>
+          <ul class="mb-0" style="padding-left:1.1rem; color:var(--texte-doux)">
+            <li><code class="inline">Get-Help &lt;cmdlet&gt; -Online</code> <br> — ouvre la doc officielle.</li>
+            <li><code class="inline">Get-Command *réseau*</code> <br> — retrouve une commande par mot-clé.</li>
+            <li><code class="inline">&lt;cmdlet&gt; | Get-Member</code> <br> — liste toutes les propriétés exploitables.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="panneau">
+          <h3>Documentation Microsoft</h3>
+          <ul class="mb-0" style="padding-left:1.1rem">
+            <li><a href="https://learn.microsoft.com/fr-fr/powershell/scripting/overview" target="_blank" rel="noopener">Documentation PowerShell</a></li>
+            <li><a href="https://learn.microsoft.com/fr-fr/powershell/module/cimcmdlets/get-ciminstance" target="_blank" rel="noopener">Get-CimInstance</a></li>
+            <li><a href="https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/computer-system-hardware-classes" target="_blank" rel="noopener">Classes WMI matériel (Win32_*)</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="panneau">
+          <h3>Bonnes pratiques</h3>
+          <ul class="mb-0" style="padding-left:1.1rem; color:var(--texte-doux)">
+            <li>Tester chaque fonction <strong>isolément</strong> avant de l'ajouter au menu.</li>
+            <li>Utiliser <code class="inline">Select-Object</code> + tableaux calculés <code class="inline">@{N=;E={}}</code> pour des colonnes propres.</li>
+            <li>Convertir les octets en Go/Mo avec <code class="inline">[math]::Round($x / 1GB, 1)</code>.</li>
+            <li>Trier l'affichage avec <code class="inline">Sort-Object</code> pour un rendu lisible.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SECTION : ET APRES ?
+     ============================================================ -->
+<section aria-labelledby="t-apres">
+  <div class="container">
+    <div class="panneau" style="border-left:5px solid var(--dore)">
+      <h2 class="titre-section" id="t-apres" style="margin-bottom:1rem"><span class="num">05</span>Comment se passe la correction ? <br> Que se passe t-il à la fin des 14 options&nbsp;?</h2>
+      <p style="max-width:75ch">
+        Pour chacune des options écrites et testées que vous aurez réalisée seul ou en binôme, nous ferons une <strong>correction commune</strong>. <br> Puis, lors de ma
+        prochaine intervention le <strong>vendredi 26 juin 2026</strong>, nous finaliserons l'outil <strong>tous ensemble</strong>
+        en le transformant en <strong>exécutable autonome (.exe)</strong> à l'aide du module <code class="inline">ps2exe</code>. <br>
+        L'intérêt : un fichier double-cliquable qui s'ouvre sur n'importe quel poste Windows 10/11, <br>
+        <strong>sans dépendre de la politique d'exécution</strong> de la machine.
+      </p>
+      <p class="mb-0" style="color:var(--texte-doux)">
+        D'ici là, votre seul livrable est le fichier <code class="inline">.ps1</code> complet, propre et fonctionnel
+        jusqu'à l'option 24. <br> Soignez les commentaires&nbsp;: ils font partie de l'évaluation.
+      </p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     PIED DE PAGE
+     ============================================================ -->
+<footer>
+  <div class="container d-flex flex-wrap justify-content-between gap-3">
+    <span><span class="marque">MODE 83</span> — Centre de formation · Draguignan (Var)</span>
+    <span>Atelier TSSR · Outil de diagnostic système · PowerShell 5.1 natif</span>
+  </div>
+</footer>
+
+<!-- Bootstrap 5.3.0 JS (composants) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ============================================================
+   DONNEES DES 14 MISSIONS (options 11 a 24)
+   Chaque mission est volontairement un GUIDE, pas une solution :
+   cmdlet(s) cle + proprietes + pieges + ressource.
+   ============================================================ */
+const MISSIONS = [
+  {
+    num: 11, titre: "Logiciels installés", diff: "avance",
+    objectif: "Lister les programmes installés (nom, version, éditeur), en couvrant le 64 bits ET le 32 bits.",
+    cmdlets: ["Get-ItemProperty"],
+    proprietes: ["DisplayName", "DisplayVersion", "Publisher"],
+    conseils: [
+      "Lire <strong>deux</strong> clés de registre : <code class='inline'>...\\Uninstall\\*</code> et la variante <code class='inline'>WOW6432Node</code>.",
+      "Garder seulement les entrées qui ont un <code class='inline'>DisplayName</code> (beaucoup sont vides) avec <code class='inline'>Where-Object</code>.",
+      "Utiliser <code class='inline'>-ErrorAction SilentlyContinue</code> pour ignorer les clés illisibles."
+    ],
+    ressources: [{l:"Get-ItemProperty", u:"https://learn.microsoft.com/fr-fr/powershell/module/microsoft.powershell.management/get-itemproperty"}]
+  },
+  {
+    num: 12, titre: "Connexions réseau actives", diff: "intermediaire",
+    objectif: "Afficher les connexions TCP établies et les ports en écoute (adresses et ports locaux/distants, état).",
+    cmdlets: ["Get-NetTCPConnection"],
+    proprietes: ["LocalAddress", "LocalPort", "RemoteAddress", "RemotePort", "State"],
+    conseils: [
+      "Filtrer l'état sur <code class='inline'>Established</code> et <code class='inline'>Listen</code>.",
+      "Trier par état puis par port local pour une lecture claire.",
+      "Encadrer d'un <code class='inline'>try/catch</code> : la lecture peut échouer selon le poste."
+    ],
+    ressources: [{l:"Get-NetTCPConnection", u:"https://learn.microsoft.com/fr-fr/powershell/module/nettcpip/get-nettcpconnection"}]
+  },
+  {
+    num: 13, titre: "Périphériques USB connectés", diff: "intermediaire",
+    objectif: "Lister les périphériques reliés en USB (nom, fabricant, état).",
+    cmdlets: ["Get-CimInstance Win32_PnPEntity"],
+    proprietes: ["Name", "Manufacturer", "Status", "PNPDeviceID"],
+    conseils: [
+      "Ne garder que les périphériques dont le <code class='inline'>PNPDeviceID</code> commence par <code class='inline'>USB*</code>.",
+      "Écarter les entrées sans nom avant l'affichage.",
+      "Trier par nom pour regrouper les périphériques."
+    ],
+    ressources: [{l:"Get-CimInstance", u:"https://learn.microsoft.com/fr-fr/powershell/module/cimcmdlets/get-ciminstance"}, {l:"Win32_PnPEntity", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-pnpentity"}]
+  },
+  {
+    num: 14, titre: "Processeur et carte graphique", diff: "intermediaire",
+    objectif: "Afficher le CPU (modèle, cœurs, threads, fréquence) puis chaque carte graphique (modèle, VRAM, pilote).",
+    cmdlets: ["Get-CimInstance Win32_Processor", "Get-CimInstance Win32_VideoController"],
+    proprietes: ["Name", "NumberOfCores", "NumberOfLogicalProcessors", "MaxClockSpeed", "AdapterRAM", "DriverVersion"],
+    conseils: [
+      "Récupérer le premier processeur avec <code class='inline'>Select-Object -First 1</code>.",
+      "Parcourir les cartes graphiques avec un <code class='inline'>ForEach-Object</code> (il peut y en avoir plusieurs).",
+      "Convertir <code class='inline'>AdapterRAM</code> en Go (sachez que le WMI plafonne souvent à 4 Go)."
+    ],
+    ressources: [{l:"Win32_Processor", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-processor"}, {l:"Win32_VideoController", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-videocontroller"}]
+  },
+  {
+    num: 15, titre: "Variables d'environnement", diff: "debutant",
+    objectif: "Lister toutes les variables d'environnement du poste (nom et valeur), triées.",
+    cmdlets: ["Get-ChildItem Env:"],
+    proprietes: ["Name", "Value"],
+    conseils: [
+      "Le lecteur <code class='inline'>Env:</code> s'explore comme un dossier.",
+      "Trier par nom (<code class='inline'>Sort-Object Name</code>).",
+      "Afficher avec <code class='inline'>Format-Table -AutoSize -Wrap</code> car certaines valeurs sont longues."
+    ],
+    ressources: [{l:"about_Environment_Variables", u:"https://learn.microsoft.com/fr-fr/powershell/module/microsoft.powershell.core/about/about_environment_variables"}]
+  },
+  {
+    num: 16, titre: "Imprimantes installées", diff: "debutant",
+    objectif: "Lister les imprimantes du poste (nom, pilote, port, état).",
+    cmdlets: ["Get-Printer"],
+    proprietes: ["Name", "DriverName", "PortName", "PrinterStatus"],
+    conseils: [
+      "Cmdlet native du module <code class='inline'>PrintManagement</code> : aucun prérequis.",
+      "Trier par nom.",
+      "Prévoir un <code class='inline'>try/catch</code> si le service d'impression est absent."
+    ],
+    ressources: [{l:"Get-Printer", u:"https://learn.microsoft.com/fr-fr/powershell/module/printmanagement/get-printer"}]
+  },
+  {
+    num: 17, titre: "Temps de fonctionnement (uptime)", diff: "intermediaire",
+    objectif: "Calculer et afficher depuis combien de temps le poste fonctionne (jours / heures / minutes), avec date courante et fuseau.",
+    cmdlets: ["Get-CimInstance Win32_OperatingSystem", "Get-Date", "Get-TimeZone"],
+    proprietes: ["LastBootUpTime"],
+    conseils: [
+      "Soustraire la date de démarrage à <code class='inline'>(Get-Date)</code> : le résultat est un <code class='inline'>TimeSpan</code>.",
+      "Décomposer avec <code class='inline'>.Days</code>, <code class='inline'>.Hours</code>, <code class='inline'>.Minutes</code>.",
+      "Récupérer le fuseau avec <code class='inline'>(Get-TimeZone).Id</code>."
+    ],
+    ressources: [{l:"Get-Date", u:"https://learn.microsoft.com/fr-fr/powershell/module/microsoft.powershell.utility/get-date"}, {l:"Win32_OperatingSystem", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-operatingsystem"}]
+  },
+  {
+    num: 18, titre: "Adaptateurs réseau", diff: "debutant",
+    objectif: "Lister les cartes réseau physiques (nom, état, vitesse de liaison, adresse MAC).",
+    cmdlets: ["Get-NetAdapter"],
+    proprietes: ["Name", "Status", "LinkSpeed", "MacAddress"],
+    conseils: [
+      "Trier par nom.",
+      "Renommer la colonne MAC avec un tableau calculé <code class='inline'>@{N='Adresse MAC';E={$_.MacAddress}}</code>.",
+      "Encadrer d'un <code class='inline'>try/catch</code>."
+    ],
+    ressources: [{l:"Get-NetAdapter", u:"https://learn.microsoft.com/fr-fr/powershell/module/netadapter/get-netadapter"}]
+  },
+  {
+    num: 19, titre: "Batterie / alimentation", diff: "intermediaire",
+    objectif: "Afficher l'état de la batterie (charge, état, autonomie) ou un message clair sur un poste fixe.",
+    cmdlets: ["Get-CimInstance Win32_Battery"],
+    proprietes: ["EstimatedChargeRemaining", "BatteryStatus", "EstimatedRunTime"],
+    conseils: [
+      "Tester d'abord <code class='inline'>if ($bat)</code> : la requête est vide sur un poste fixe.",
+      "Traduire le code <code class='inline'>BatteryStatus</code> (1=décharge, 2=secteur, 3=chargée…) avec un <code class='inline'>switch</code>.",
+      "L'autonomie n'est fiable que si elle est inférieure à une très grande valeur sentinelle."
+    ],
+    ressources: [{l:"Win32_Battery", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-battery"}]
+  },
+  {
+    num: 20, titre: "Sécurité (antivirus / pare-feu)", diff: "avance",
+    objectif: "Lister les antivirus déclarés, puis l'état (actif/inactif) de chaque profil du pare-feu Windows.",
+    cmdlets: ["Get-CimInstance -Namespace root\\SecurityCenter2 -ClassName AntiVirusProduct", "Get-NetFirewallProfile"],
+    proprietes: ["displayName", "Name", "Enabled"],
+    conseils: [
+      "L'antivirus se lit dans un espace de noms WMI particulier : <code class='inline'>root\\SecurityCenter2</code>.",
+      "Prévoir <strong>deux</strong> blocs <code class='inline'>try/catch</code> distincts (antivirus, puis pare-feu).",
+      "Colorer l'état du pare-feu : vert si actif, rouge sinon."
+    ],
+    ressources: [{l:"Get-NetFirewallProfile", u:"https://learn.microsoft.com/fr-fr/powershell/module/netsecurity/get-netfirewallprofile"}]
+  },
+  {
+    num: 21, titre: "Détail de la mémoire (barrettes)", diff: "avance",
+    objectif: "Lister chaque barrette RAM : emplacement (slot), capacité, fréquence, fabricant et type (DDR3/DDR4/DDR5).",
+    cmdlets: ["Get-CimInstance Win32_PhysicalMemory"],
+    proprietes: ["DeviceLocator", "Capacity", "Speed", "Manufacturer", "SMBIOSMemoryType"],
+    conseils: [
+      "Convertir <code class='inline'>Capacity</code> en Go.",
+      "Traduire le code <code class='inline'>SMBIOSMemoryType</code> en libellé (24=DDR3, 26=DDR4, 34=DDR5…) avec un <code class='inline'>switch</code>.",
+      "Trier par <code class='inline'>DeviceLocator</code> pour suivre l'ordre des slots."
+    ],
+    ressources: [{l:"Win32_PhysicalMemory", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-physicalmemory"}]
+  },
+  {
+    num: 22, titre: "BIOS et carte mère", diff: "intermediaire",
+    objectif: "Afficher les infos du BIOS (fabricant, version, n° de série, date) et de la carte mère (fabricant, modèle, n° de série).",
+    cmdlets: ["Get-CimInstance Win32_BIOS", "Get-CimInstance Win32_BaseBoard"],
+    proprietes: ["Manufacturer", "SMBIOSBIOSVersion", "SerialNumber", "ReleaseDate", "Product"],
+    conseils: [
+      "Deux requêtes séparées : une pour le BIOS, une pour la carte mère.",
+      "Combiner fabricant + modèle de la carte mère sur une même ligne.",
+      "Prévoir un <code class='inline'>try/catch</code> pour chaque bloc."
+    ],
+    ressources: [{l:"Win32_BIOS", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-bios"}, {l:"Win32_BaseBoard", u:"https://learn.microsoft.com/fr-fr/windows/win32/cimwin32prov/win32-baseboard"}]
+  },
+  {
+    num: 23, titre: "Tâches planifiées actives", diff: "intermediaire",
+    objectif: "Lister les tâches planifiées prêtes ou en cours (nom, état, chemin dans le planificateur).",
+    cmdlets: ["Get-ScheduledTask"],
+    proprietes: ["TaskName", "State", "TaskPath"],
+    conseils: [
+      "Ne garder que les états <code class='inline'>Ready</code> et <code class='inline'>Running</code>.",
+      "Trier par nom de tâche.",
+      "Cmdlet native du module <code class='inline'>ScheduledTasks</code> : aucun prérequis."
+    ],
+    ressources: [{l:"Get-ScheduledTask", u:"https://learn.microsoft.com/fr-fr/powershell/module/scheduledtasks/get-scheduledtask"}]
+  },
+  {
+    num: 24, titre: "Santé des disques physiques", diff: "intermediaire",
+    objectif: "Lister chaque disque physique : modèle, type (HDD/SSD), taille, état de santé et usage.",
+    cmdlets: ["Get-PhysicalDisk"],
+    proprietes: ["FriendlyName", "MediaType", "Size", "HealthStatus", "Usage"],
+    conseils: [
+      "Convertir <code class='inline'>Size</code> en Go.",
+      "Afficher <code class='inline'>HealthStatus</code> (Healthy / Warning / Unhealthy).",
+      "Cmdlet native du module <code class='inline'>Storage</code> : aucun prérequis."
+    ],
+    ressources: [{l:"Get-PhysicalDisk", u:"https://learn.microsoft.com/fr-fr/powershell/module/storage/get-physicaldisk"}]
+  }
+];
+
+const LIBELLE_DIFF = { debutant: "Débutant", intermediaire: "Intermédiaire", avance: "Avancé" };
+
+/* ============================================================
+   GENERATION DES CARTES MISSION
+   ============================================================ */
+const grille = document.getElementById("grille-missions");
+
+function construireCarte(m) {
+  const col = document.createElement("div");
+  col.className = "col-md-6 col-xl-4 reveler";
+  col.dataset.diff = m.diff;
+  col.dataset.texte = (m.titre + " " + m.objectif + " " + m.cmdlets.join(" ")).toLowerCase();
+
+  const cmdlets = m.cmdlets.map(c => `<code class="inline">${c}</code>`).join(" ");
+  const props   = m.proprietes.map(p => `<code class="inline">${p}</code>`).join(" · ");
+  const conseils = m.conseils.map(c => `<li>${c}</li>`).join("");
+  const liens = m.ressources.map(r => `<a href="${r.u}" target="_blank" rel="noopener">${r.l} ↗</a>`).join("");
+
+  col.innerHTML = `
+    <article class="mission" id="mission-${m.num}" data-num="${m.num}">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <span class="num-mission">OPTION ${m.num}</span>
+        <span class="badge-diff diff-${m.diff}">${LIBELLE_DIFF[m.diff]}</span>
+      </div>
+      <h3>${m.titre}</h3>
+      <p class="objectif"><strong>Objectif&nbsp;:</strong> ${m.objectif}</p>
+
+      <p class="bloc-libelle">Cmdlet(s) clé</p>
+      <p class="mb-0">${cmdlets}</p>
+
+      <p class="bloc-libelle">Propriétés utiles</p>
+      <p class="mb-0" style="color:var(--texte-doux)">${props}</p>
+
+      <p class="bloc-libelle">Conseils</p>
+      <ul>${conseils}</ul>
+
+      <p class="bloc-libelle">À consulter</p>
+      <div class="ressources">${liens}</div>
+
+      <div class="case-faite">
+        <input type="checkbox" id="chk-${m.num}" data-num="${m.num}" aria-describedby="mission-${m.num}">
+        <label for="chk-${m.num}">Mission construite et testée</label>
+      </div>
+    </article>`;
+  return col;
+}
+
+MISSIONS.forEach(m => grille.appendChild(construireCarte(m)));
+
+/* ============================================================
+   CHRONOMETRE D'ATELIER — BLOC AJOUTE (rien n'est modifie au-dessus)
+   ------------------------------------------------------------
+   Temps RÉALISTES pensés pour des stagiaires DÉBUTANTS en PowerShell
+   n'ayant suivi qu'UN seul cours complet sur les fonctions.
+   Pour chaque option (11 à 24) :
+     - stagiaire  : minutes allouées pour CONSTRUIRE la fonction
+     - correction : minutes que prendra le FORMATEUR pour la corriger
+   Ces durées tiennent compte de la difficulté (débutant <
+   intermédiaire < avancé) et incluent la lecture de l'aide en ligne,
+   les essais/erreurs et le test isolé de la fonction.
+   ============================================================ */
+const TEMPS_MISSIONS = {
+  11: { stagiaire: 50, correction: 18 }, // avancé : 2 clés de registre + filtrage
+  12: { stagiaire: 35, correction: 12 }, // intermédiaire : TCP, filtre d'état
+  13: { stagiaire: 35, correction: 12 }, // intermédiaire : filtre PNPDeviceID USB*
+  14: { stagiaire: 40, correction: 15 }, // intermédiaire : 2 requêtes + conversion Go
+  15: { stagiaire: 20, correction: 8  }, // débutant : lecteur Env:
+  16: { stagiaire: 20, correction: 8  }, // débutant : Get-Printer
+  17: { stagiaire: 35, correction: 12 }, // intermédiaire : TimeSpan, décomposition
+  18: { stagiaire: 25, correction: 10 }, // débutant : Get-NetAdapter + colonne calculée
+  19: { stagiaire: 35, correction: 12 }, // intermédiaire : switch BatteryStatus
+  20: { stagiaire: 50, correction: 18 }, // avancé : namespace WMI + 2 try/catch
+  21: { stagiaire: 45, correction: 15 }, // avancé : switch type RAM + conversion
+  22: { stagiaire: 35, correction: 12 }, // intermédiaire : 2 requêtes BIOS + carte mère
+  23: { stagiaire: 30, correction: 10 }, // intermédiaire : filtre Ready/Running
+  24: { stagiaire: 30, correction: 10 }  // intermédiaire : conversion Go + santé disque
+};
+
+/* --- Formatage MM:SS --- */
+function formaterMMSS(secondes) {
+  const m = Math.floor(secondes / 60);
+  const s = secondes % 60;
+  return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+}
+
+/* ------------------------------------------------------------
+   ALARME SONORE TRÈS AUDIBLE (Web Audio API native)
+   Klaxon répété (aigu/grave) sur ~4 secondes, sans fichier externe.
+   Le contexte audio est "réveillé" au clic Démarrer (geste utilisateur)
+   pour que le son puisse être émis plus tard sans blocage navigateur.
+------------------------------------------------------------ */
+let contexteAudio = null;
+function obtenirContexteAudio() {
+  if (!contexteAudio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) contexteAudio = new AC();
+  }
+  if (contexteAudio && contexteAudio.state === "suspended") {
+    contexteAudio.resume();
+  }
+  return contexteAudio;
+}
+
+function emettreBip(ctx, depart, frequence, duree) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "square";              // timbre franc, bien perçant
+  osc.frequency.value = frequence;
+  gain.gain.setValueAtTime(0.0001, depart);
+  gain.gain.exponentialRampToValueAtTime(0.9, depart + 0.02); // volume élevé
+  gain.gain.setValueAtTime(0.9, depart + duree - 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, depart + duree);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(depart);
+  osc.stop(depart + duree);
+}
+
+function jouerAlarme() {
+  const ctx = obtenirContexteAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  // Six bips alternés aigu/grave : impossible à manquer dans une salle.
+  const motif = [988, 660, 988, 660, 988, 660];
+  let t = t0;
+  motif.forEach(freq => {
+    emettreBip(ctx, t, freq, 0.28);
+    t += 0.34;
+  });
+}
+
+/* ------------------------------------------------------------
+   INJECTION DU WIDGET CHRONO DANS CHAQUE CARTE (11 à 24)
+   Insertion avant la case "Mission construite" — purement additif.
+------------------------------------------------------------ */
+function injecterChrono(m) {
+  const t = TEMPS_MISSIONS[m.num];
+  if (!t) return;
+  const carte = document.getElementById("mission-" + m.num);
+  if (!carte) return;
+  const caseFaite = carte.querySelector(".case-faite");
+
+  const dureeSec = t.stagiaire * 60;
+
+  const bloc = document.createElement("div");
+  bloc.className = "bloc-temps";
+  bloc.innerHTML = `
+    <p class="temps-titre"><span aria-hidden="true">⏱</span> Temps alloué — Option ${m.num}</p>
+    <div class="temps-lignes">
+      <span class="temps-puce"><span class="picto" aria-hidden="true">🛠️</span> Construction stagiaire : <strong>${t.stagiaire} min</strong></span>
+      <span class="temps-puce"><span class="picto" aria-hidden="true">🎓</span> Correction formateur : <strong>${t.correction} min</strong></span>
+    </div>
+    <div class="chrono-zone">
+      <span class="chrono-affichage" id="chrono-aff-${m.num}" role="timer" aria-live="off">${formaterMMSS(dureeSec)}</span>
+      <span class="chrono-boutons">
+        <button type="button" class="btn-chrono principal" id="chrono-go-${m.num}">▶ Démarrer</button>
+        <button type="button" class="btn-chrono" id="chrono-raz-${m.num}" disabled>↺ Réinitialiser</button>
+      </span>
+    </div>
+    <p class="chrono-etat" id="chrono-etat-${m.num}" aria-live="polite">Cliquez sur « Démarrer » pour lancer le compte à rebours de ${t.stagiaire} min.</p>`;
+
+  // Insertion juste avant la case "Mission construite"
+  if (caseFaite) carte.insertBefore(bloc, caseFaite);
+  else carte.appendChild(bloc);
+
+  // --- Logique du compte à rebours, propre à CETTE option ---
+  const aff   = bloc.querySelector("#chrono-aff-" + m.num);
+  const btnGo = bloc.querySelector("#chrono-go-" + m.num);
+  const btnRaz= bloc.querySelector("#chrono-raz-" + m.num);
+  const etat  = bloc.querySelector("#chrono-etat-" + m.num);
+
+  let restant = dureeSec;
+  let intervalle = null;
+  let enMarche = false;
+
+  function majAffichage() {
+    aff.textContent = formaterMMSS(restant);
+    aff.classList.remove("en-cours", "bientot", "fini");
+    if (restant === 0) aff.classList.add("fini");
+    else if (restant <= 60) aff.classList.add("bientot");
+    else if (enMarche) aff.classList.add("en-cours");
+  }
+
+  function arreter() {
+    if (intervalle) { clearInterval(intervalle); intervalle = null; }
+    enMarche = false;
+  }
+
+  function reinitialiser() {
+    arreter();
+    restant = dureeSec;
+    btnGo.disabled = false;
+    btnGo.classList.remove("actif");
+    btnGo.textContent = "▶ Démarrer";
+    btnRaz.disabled = true;
+    etat.classList.remove("alerte");
+    etat.textContent = `Cliquez sur « Démarrer » pour lancer le compte à rebours de ${t.stagiaire} min.`;
+    majAffichage();
+  }
+
+  function tic() {
+    restant--;
+    if (restant <= 0) {
+      restant = 0;
+      majAffichage();
+      arreter();
+      btnGo.disabled = true;
+      btnGo.classList.remove("actif");
+      btnRaz.disabled = false;
+      etat.classList.add("alerte");
+      etat.textContent = "⏰ Temps écoulé ! Passez à la correction (ou réinitialisez).";
+      aff.setAttribute("aria-live", "assertive");
+      jouerAlarme();
+      return;
+    }
+    majAffichage();
+  }
+
+  btnGo.addEventListener("click", () => {
+    obtenirContexteAudio();          // débloque l'audio via le geste utilisateur
+    if (enMarche) return;
+    if (restant <= 0) restant = dureeSec;
+    enMarche = true;
+    btnGo.disabled = true;
+    btnGo.classList.add("actif");
+    btnGo.textContent = "⏳ En cours…";
+    btnRaz.disabled = false;
+    etat.classList.remove("alerte");
+    etat.textContent = `Compte à rebours lancé — ${t.stagiaire} min pour construire la fonction.`;
+    majAffichage();
+    intervalle = setInterval(tic, 1000);
+  });
+
+  btnRaz.addEventListener("click", reinitialiser);
+
+  majAffichage();
+}
+
+MISSIONS.forEach(injecterChrono);
+/* ============================================================
+   CHRONOMETRE D'ATELIER — FIN DU BLOC AJOUTE
+   ============================================================ */
+
+/* ============================================================
+   PROGRESSION (memorisee dans le navigateur)
+   ============================================================ */
+const CLE_PROGRESSION = "mode83-atelier-1124";
+let progression = {};
+try { progression = JSON.parse(localStorage.getItem(CLE_PROGRESSION)) || {}; } catch (e) { progression = {}; }
+
+const nbFaites      = document.getElementById("nb-faites");
+const remplissage   = document.getElementById("remplissage");
+const barre         = document.querySelector(".barre-progression");
+const messageProg   = document.getElementById("message-progression");
+
+function rafraichirProgression() {
+  const total = MISSIONS.length;
+  const faites = MISSIONS.filter(m => progression[m.num]).length;
+  nbFaites.textContent = faites;
+  const pct = Math.round((faites / total) * 100);
+  remplissage.style.width = pct + "%";
+  barre.setAttribute("aria-valuenow", faites);
+
+  if (faites === 0)        messageProg.textContent = "Aucune mission validée pour l'instant. Lancez-vous !";
+  else if (faites < total) messageProg.textContent = `Bravo, ${faites} mission(s) sur ${total} terminée(s). Continuez !`;
+  else                     messageProg.textContent = "Toutes les options sont construites ! Prêt pour la correction du 26 juin.";
+
+  MISSIONS.forEach(m => {
+    const carte = document.getElementById("mission-" + m.num);
+    const coche = document.getElementById("chk-" + m.num);
+    const fait = !!progression[m.num];
+    coche.checked = fait;
+    carte.classList.toggle("faite", fait);
+  });
+}
+
+document.querySelectorAll('.case-faite input').forEach(c => {
+  c.addEventListener("change", e => {
+    const num = e.target.dataset.num;
+    if (e.target.checked) progression[num] = true; else delete progression[num];
+    try { localStorage.setItem(CLE_PROGRESSION, JSON.stringify(progression)); } catch (err) {}
+    rafraichirProgression();
+  });
+});
+
+document.getElementById("reset-progression").addEventListener("click", () => {
+  progression = {};
+  try { localStorage.removeItem(CLE_PROGRESSION); } catch (err) {}
+  rafraichirProgression();
+});
+
+rafraichirProgression();
+
+/* ============================================================
+   RECHERCHE + FILTRE PAR DIFFICULTE
+   ============================================================ */
+const champRecherche = document.getElementById("champ-recherche");
+const puces = document.querySelectorAll(".puce-filtre");
+const aucunResultat = document.getElementById("aucun-resultat");
+let filtreActif = "tous";
+
+function appliquerFiltres() {
+  const terme = champRecherche.value.trim().toLowerCase();
+  let visibles = 0;
+  document.querySelectorAll("#grille-missions > div").forEach(col => {
+    const okDiff = (filtreActif === "tous") || (col.dataset.diff === filtreActif);
+    const okTexte = !terme || col.dataset.texte.includes(terme);
+    const visible = okDiff && okTexte;
+    col.style.display = visible ? "" : "none";
+    if (visible) visibles++;
+  });
+  aucunResultat.style.display = visibles === 0 ? "block" : "none";
+}
+
+champRecherche.addEventListener("input", appliquerFiltres);
+puces.forEach(p => {
+  p.addEventListener("click", () => {
+    puces.forEach(x => x.setAttribute("aria-pressed", "false"));
+    p.setAttribute("aria-pressed", "true");
+    filtreActif = p.dataset.filtre;
+    appliquerFiltres();
+  });
+});
+
+/* ============================================================
+   BASCULE DE THEME (clair / sombre) + memorisation
+   ============================================================ */
+const html          = document.documentElement;
+const boutonTheme   = document.getElementById("bascule-theme");
+const iconeTheme    = document.getElementById("icone-theme");
+const libelleTheme  = document.getElementById("libelle-theme");
+
+function appliquerTheme(mode) {
+  html.setAttribute("data-bs-theme", mode);
+  const versClair = (mode === "dark");   // si on est en sombre, le bouton propose le clair
+  iconeTheme.textContent = versClair ? "☀️" : "🌙";
+  libelleTheme.textContent = versClair ? "Mode clair" : "Mode sombre";
+  boutonTheme.setAttribute("aria-pressed", mode === "light");
+  try { localStorage.setItem("mode83-theme", mode); } catch (e) {}
+}
+
+let themeInitial = "dark";
+try { themeInitial = localStorage.getItem("mode83-theme") || "dark"; } catch (e) {}
+appliquerTheme(themeInitial);
+
+boutonTheme.addEventListener("click", () => {
+  const actuel = html.getAttribute("data-bs-theme");
+  appliquerTheme(actuel === "dark" ? "light" : "dark");
+});
+
+/* ============================================================
+   REGLAGE DE LA TAILLE DU TEXTE (accessibilite basse vision)
+   On agit sur la taille racine -> tout est en rem, donc tout
+   se met a l'echelle de maniere homogene.
+   ============================================================ */
+const TAILLE_MIN = 16, TAILLE_MAX = 26, TAILLE_DEF = 18;
+let taille = TAILLE_DEF;
+try { taille = parseInt(localStorage.getItem("mode83-taille")) || TAILLE_DEF; } catch (e) {}
+
+function appliquerTaille() {
+  taille = Math.max(TAILLE_MIN, Math.min(TAILLE_MAX, taille));
+  html.style.fontSize = taille + "px";
+  try { localStorage.setItem("mode83-taille", taille); } catch (e) {}
+}
+appliquerTaille();
+
+document.getElementById("texte-plus").addEventListener("click",  () => { taille += 2; appliquerTaille(); });
+document.getElementById("texte-moins").addEventListener("click", () => { taille -= 2; appliquerTaille(); });
+document.getElementById("texte-reset").addEventListener("click", () => { taille = TAILLE_DEF; appliquerTaille(); });
+
+/* ============================================================
+   REVELATION AU DEFILEMENT (desactivee si mouvement reduit)
+   ============================================================ */
+const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (mouvementReduit) {
+  document.querySelectorAll(".reveler").forEach(el => el.classList.add("visible"));
+} else {
+  const observateur = new IntersectionObserver((entrees) => {
+    entrees.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); observateur.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveler").forEach(el => observateur.observe(el));
+}
+</script>
+
+<!-- ═══ DATE & HEURE EN TEMPS RÉEL ═══ -->
+  <script>
+    (function () {
+      'use strict';
+
+      const dateEl  = document.getElementById('datetimeDate');
+      const clockEl = document.getElementById('datetimeClock');
+      if (!dateEl || !clockEl) return;
+
+      const LOCALE   = 'fr-FR';
+      const DATE_FMT = new Intl.DateTimeFormat(LOCALE, {
+        weekday: 'long',
+        day    : 'numeric',
+        month  : 'long',
+        year   : 'numeric'
+      });
+      const TIME_FMT = new Intl.DateTimeFormat(LOCALE, {
+        hour   : '2-digit',
+        minute : '2-digit',
+        second : '2-digit',
+        hour12 : false
+      });
+
+      function tick() {
+        const now = new Date();
+        dateEl.textContent  = DATE_FMT.format(now)
+          .replace(/^./, c => c.toUpperCase()); /* 1re lettre du jour en maj. */
+        clockEl.textContent = TIME_FMT.format(now);
+      }
+
+      tick();                        /* Affichage immédiat au chargement */
+      setInterval(tick, 1000);       /* Mise à jour chaque seconde        */
+
+    })();
+  </script>
+  <!-- ═══ DATE & HEURE EN TEMPS RÉEL ═══ -->
+
+  <!-- ═══ MÉTÉO EN TEMPS RÉEL — OpenWeatherMap ═══ -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ── Configuration ── */
+      const API_KEY  = 'a98b748d666d3943fe39fb54ad882d9e';
+      const ENDPOINT = 'https://api.openweathermap.org/data/2.5/weather';
+      const REFRESH  = 10 * 60 * 1000; // rafraîchissement toutes les 10 min
+
+      /* ── Éléments DOM ── */
+      const pill    = document.getElementById('weatherPill');
+      const iconEl  = document.getElementById('weatherIcon');
+      const tempEl  = document.getElementById('weatherTemp');
+      const cityEl  = document.getElementById('weatherCity');
+      const dotEl   = document.getElementById('weatherLiveDot');
+      if (!pill || !iconEl || !tempEl || !cityEl) return;
+
+      /* ── Correspondance code OWM → emoji ── */
+      function getEmoji(id, icon) {
+        const night = icon && icon.endsWith('n');
+        if (id < 300) return '⛈️';
+        if (id < 400) return '🌦️';
+        if (id < 511) return '🌧️';
+        if (id < 600) return '🌨️';
+        if (id < 700) return '🌫️';
+        if (id === 800) return night ? '🌙' : '☀️';
+        if (id === 801) return night ? '🌤️' : '🌤️';
+        if (id === 802) return '⛅';
+        return '☁️';
+      }
+
+      /* ── Appel API OpenWeatherMap ── */
+      async function fetchWeather(lat, lon) {
+        const url = `${ENDPOINT}?lat=${lat}&lon=${lon}&units=metric&lang=fr&appid=${API_KEY}`;
+        const r   = await fetch(url);
+        if (!r.ok) throw new Error(`OWM: HTTP ${r.status}`);
+        return r.json();
+      }
+
+      /* ── Mise à jour de l'interface ── */
+      function render(data) {
+        const { weather: [w], main: m, name } = data;
+        const temp  = Math.round(m.temp);
+        const feel  = Math.round(m.feels_like);
+        const desc  = w.description;
+
+        iconEl.textContent = getEmoji(w.id, w.icon);
+        tempEl.textContent = `${temp}°C`;
+        cityEl.textContent = name;
+
+        pill.classList.remove('weather-loading', 'weather-error');
+
+        const title = `${desc.charAt(0).toUpperCase() + desc.slice(1)} · `
+                    + `Ressenti ${feel}°C · Humidité ${m.humidity}%`;
+        pill.title = title;
+        pill.setAttribute('aria-label', `Météo à ${name} : ${title}`);
+
+        console.info(`%c[Météo] ${name} ${temp}°C — ${desc}`,
+          'color:#06b6d4;font-weight:600;');
+      }
+
+      /* ── Affichage d'une erreur ── */
+      function showError(msg) {
+        iconEl.textContent = '⚠️';
+        tempEl.textContent = '--°';
+        cityEl.textContent = 'N/D';
+        pill.classList.remove('weather-loading');
+        pill.classList.add('weather-error');
+        pill.title = msg;
+        pill.setAttribute('aria-label', `Météo indisponible : ${msg}`);
+        console.warn('[Météo TSSR]', msg);
+      }
+
+      /* ── Fallback géolocalisation par IP ──
+           Utilisé si le navigateur refuse l'accès à la position
+           ou si Geolocation n'est pas supporté (fichier local…)   */
+      async function geoByIP() {
+        const r = await fetch('https://ipapi.co/json/');
+        if (!r.ok) throw new Error(`ipapi.co: HTTP ${r.status}`);
+        const { latitude: lat, longitude: lon, city } = await r.json();
+        if (!lat || !lon) throw new Error('Coordonnées IP vides');
+        console.info(`%c[Météo] Géoloc IP : ${city} (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+          'color:#f59e0b;');
+        return { latitude: lat, longitude: lon };
+      }
+
+      /* ── Chargement principal ── */
+      async function load() {
+        pill.classList.add('weather-loading');
+
+        /* Pas de Geolocation API → fallback immédiat */
+        if (!navigator.geolocation) {
+          try {
+            const { latitude, longitude } = await geoByIP();
+            render(await fetchWeather(latitude, longitude));
+          } catch (e) {
+            showError('Géolocalisation non disponible.');
+          }
+          return;
+        }
+
+        /* Tentative avec la Geolocation du navigateur */
+        navigator.geolocation.getCurrentPosition(
+
+          /* Succès : position précise */
+          async ({ coords: { latitude, longitude } }) => {
+            try {
+              render(await fetchWeather(latitude, longitude));
+            } catch (e) {
+              showError(`Erreur API météo : ${e.message}`);
+            }
+          },
+
+          /* Échec (refus, timeout…) → fallback IP silencieux */
+          async (geoErr) => {
+            console.info('[Météo TSSR] Géoloc navigateur refusée — fallback IP…');
+            try {
+              const { latitude, longitude } = await geoByIP();
+              render(await fetchWeather(latitude, longitude));
+            } catch (e) {
+              const reasons = {
+                1: 'Accès à la position refusé.',
+                2: 'Position introuvable.',
+                3: 'Délai de géolocalisation dépassé.',
+              };
+              showError(reasons[geoErr.code] || 'Erreur de localisation.');
+            }
+          },
+
+          /* Options */
+          { timeout: 8000, maximumAge: 300000, enableHighAccuracy: false }
+        );
+      }
+
+      /* ── Lancement + rafraîchissement automatique ── */
+      load();
+      setInterval(load, REFRESH);
+
+    })();
+  </script>
+  <!-- ═══ MÉTÉO EN TEMPS RÉEL — OpenWeatherMap ═══ -->
+
+  <!-- ============================================
+     BOUTON RETOUR HAUT PREMIUM
+============================================ -->
+<button id="btnTop"
+        class="btn-top"
+        aria-label="Retour en haut"
+        title="Retour haut de page">
+
+    🚀
+
+</button>
+
+<script>
+
+/* ============================================
+   RETOUR HAUT PREMIUM
+============================================ */
+
+const btnTop = document.getElementById("btnTop");
+
+/* Affichage à partir de 300px */
+
+window.addEventListener("scroll", () => {
+
+    if(window.scrollY > 300){
+
+        btnTop.classList.add("visible");
+
+    }else{
+
+        btnTop.classList.remove("visible");
+    }
+
+});
+
+/* Remontée ultra rapide */
+
+btnTop.addEventListener("click", () => {
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+});
+
+</script>
+</body>
+</html>
